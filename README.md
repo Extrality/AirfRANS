@@ -1,10 +1,8 @@
 # AirfRANS | Graph U-Net con atención geométrica y física
 
-a
-
 [Repositorio original](https://github.com/Extrality/AirfRANS) · [Artículo AirfRANS](https://arxiv.org/abs/2212.07564) · [GeoANF](https://doi.org/10.3390/app142210685) · [Transolver](https://proceedings.mlr.press/v235/wu24r.html)
 
-> Extensión académica independiente del proyecto AirfRANS de Florent Bonnet, Jocelyn Ahmed Mazari, Paola Cinnella y Patrick Gallinari. Se conserva el historial del fork, el [README original](README.md) y la [licencia original](LICENSE). No es una implementación oficial de GeoANF ni de Transolver.
+> Extensión académica independiente del proyecto AirfRANS de Florent Bonnet, Jocelyn Ahmed Mazari, Paola Cinnella y Patrick Gallinari. Se conserva el historial del fork, el [README original](README.md) y la [licencia original](LICENSE)
 
 ## Motivación y objetivo
 
