@@ -1,0 +1,37 @@
+
+# Deep Learning research project
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Python environments
+.venv/
+venv/
+
+# CFD datasets
+/Dataset/
+/dataset/
+
+# Training artifacts
+/checkpoints/
+/logs/
+/metrics/full/
+/resultados/
+*.pt
+*.pth
+*.ckpt
+*.log
+*.vtu
+*.vtp
+*.vtk
+*.npy
+*.npz
+*.zip
+
+# Credentials
+.env
+.env.*
+*.pem
+*.key

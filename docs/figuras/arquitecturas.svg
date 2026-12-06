@@ -1,0 +1,27 @@
+digraph A {
+ graph [rankdir=TB,bgcolor="white",pad="0.25",nodesep="0.28",ranksep="0.43",fontname="DejaVu Sans",label="GRAPH U-NET CON ATENCIÓN  |  AIRFRANS",labelloc=t,fontsize=20];
+ node [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",fontcolor="#172B4D",fontname="DejaVu Sans",fontsize=12,margin="0.19,0.13",penwidth=1.2];
+ edge [color="#64748B",arrowsize=0.7,penwidth=1.2,fontname="DejaVu Sans",fontsize=10];
+ x [label="Entrada: grafo CFD\nN × 7 características",fillcolor="#E2E8F0"];
+ enc [label="Encoder MLP\n7 → 64 → 64 → 8"];
+ core [label="Núcleo GUNet original\nGraphSAGE · 5 escalas · pooling / upsampling · skips\nRadios: 0.05 / 0.2 / 0.5 / 1 / 10 m",fillcolor="#E2E8F0"];
+ z [label="Representación recuperada Z [N,8]\nEntrada al decoder",fillcolor="#F8FAFC"];
+ x -> enc -> core -> z;
+ base [label="GUNet\nSin atención: Z* = Z",width=2.2];
+ g1 [label="GUNetGeo\nGeoAttention\nZg = Z + Linear([Z; G])",fillcolor="#FFF2DB",color="#B7791F"];
+ ph2 [label="GUNetPhysics\nPhysics-Attention\nZp = Z + P(Z)",fillcolor="#E5F0FA",color="#3973AC"];
+ g3 [label="GUNetGeoPhysics\nGeoAttention\nZg = Z + Linear([Z; G])",fillcolor="#FFF2DB",color="#B7791F"];
+ ph3 [label="Physics-Attention\nZgp = Zg + P(Zg)",fillcolor="#E5F0FA",color="#3973AC"];
+ d0 [label="Decoder MLP\n8 → 64 → 64 → 4"];d1 [label="Decoder MLP\n8 → 64 → 64 → 4"];d2 [label="Decoder MLP\n8 → 64 → 64 → 4"];d3 [label="Decoder MLP\n8 → 64 → 64 → 4"];
+ p0 [label="Salida [N,4]\n65 820 parámetros",fillcolor="#E7F5EF",color="#27816C"];
+ p1 [label="Salida [N,4]\n70 892 parámetros",fillcolor="#E7F5EF",color="#27816C"];
+ p2 [label="Salida [N,4]\n67 974 parámetros",fillcolor="#E7F5EF",color="#27816C"];
+ p3 [label="Salida [N,4]\n73 046 parámetros",fillcolor="#E7F5EF",color="#27816C"];
+ {rank=same;base;g1;ph2;g3;}
+ {rank=same;d0;d1;d2;d3;}
+ {rank=same;p0;p1;p2;p3;}
+ z->base;z->g1;z->ph2;z->g3;
+ base->d0->p0;g1->d1->p1;ph2->d2->p2;g3->ph3->d3->p3;
+ caption [label="Cada rama es un modelo independiente. Los 4 campos predichos son (uₓ, uᵧ, p, νₜ).",shape=plaintext,style="",fontsize=11];
+ p0->caption [style=invis];p1->caption [style=invis];p2->caption [style=invis];p3->caption [style=invis];
+}

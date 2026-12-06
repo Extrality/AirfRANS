@@ -58,3 +58,22 @@ year={2022},
 url={https://arxiv.org/abs/2212.07564}
 }
 ```
+
+---
+
+## Academic extension: Graph U-Net with Attention
+
+This fork includes an independent Deep Learning research
+project developed at UNAM.
+
+The project reproduces the AirfRANS baselines and evaluates
+three Graph U-Net variants inspired by GeoANF and Transolver.
+
+- [Project documentation (Spanish)](README_PROYECTO.md)
+- [Architectures](docs/ARQUITECTURAS.md)
+- [Reproduction instructions](docs/REPRODUCCION.md)
+- [Scientific references](REFERENCES.bib)
+
+The original authorship, citation information and license
+of AirfRANS are preserved.
+
