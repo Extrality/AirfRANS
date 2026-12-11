@@ -12,7 +12,15 @@ parser.add_argument('-n', '--nmodel', help = 'Number of trained models for stand
 parser.add_argument('-w', '--weight', help = 'Weight in front of the surface loss (default: 1)', default = 1, type = float)
 parser.add_argument('-t', '--task', help = 'Task to train on. Choose between "full", "scarce", "reynolds" and "aoa" (default: full)', default = 'full', type = str)
 parser.add_argument('-s', '--score', help = 'If you want to compute the score of the models on the associated test set. (default: 0)', default = 0, type = int)
+parser.add_argument('--resume', action='store_true',
+                    help='Continuar desde checkpoint_latest.pt')
+parser.add_argument('--checkpoint-every', type=int, default=5,
+                    help='Guardar checkpoint cada N épocas (default: 5)')
 args = parser.parse_args()
+if args.checkpoint_every < 1:
+    parser.error('--checkpoint-every debe ser >= 1')
+if args.resume and args.nmodel != 1:
+    parser.error('--resume requiere -n 1; reanuda cada ejecución por separado')
 
 with open('Dataset/manifest.json', 'r') as f:
     manifest = json.load(f)
@@ -69,8 +77,10 @@ for i in range(args.nmodel):
 
     
     log_path = osp.join('metrics', args.task, args.model) # path where you want to save log and figures    
+    checkpoint_dir = osp.join('..', '..', 'checkpoints', args.model, args.task, f'run_{i + 1:02d}')
     model = train.main(device, train_dataset, val_dataset, model, hparams, log_path, 
-                criterion = 'MSE_weighted', val_iter = 10, reg = args.weight, name_mod = args.model, val_sample = True)
+                criterion = 'MSE_weighted', val_iter = 10, reg = args.weight, name_mod = args.model, val_sample = True,
+                checkpoint_dir = checkpoint_dir, resume = args.resume, checkpoint_every = args.checkpoint_every)
     models.append(model)
 torch.save(models, osp.join('metrics', args.task, args.model, args.model))
 

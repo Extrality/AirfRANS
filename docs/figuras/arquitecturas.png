@@ -1,0 +1,33 @@
+digraph B {
+ graph [rankdir=TB,bgcolor="white",pad="0.25",nodesep="0.35",ranksep="0.38",fontname="DejaVu Sans",label="BLOQUES DE ATENCIÓN  |  IMPLEMENTACIÓN LOCAL",labelloc=t,fontsize=20,compound=true];
+ node [shape=box,style="rounded,filled",fillcolor="#F1F5F9",color="#64748B",fontcolor="#172B4D",fontname="DejaVu Sans",fontsize=12,margin="0.16,0.12"];
+ edge [color="#64748B",arrowsize=0.7,fontname="DejaVu Sans",fontsize=10];
+ subgraph cluster_geo {
+ label="GeoAttention — inspirada en GeoANF";fontsize=14;fontname="DejaVu Sans";color="#B7791F";style=rounded;
+ gz [label="Z [N,8]"];
+ gb [label="X [N,7] y máscara surf\nSeleccionar M ≤ 256 nodos de pared"];
+ q [label="Q: proyección 8 → 32\n[2,N,16]"];
+ b [label="Encoder de frontera\n7 → 32 → 32 → 32"];
+ kv [label="K, V: proyecciones 32 → 32\n[2,M,16]"];
+ a [label="Cross-attention\nsoftmax(QKᵀ / √16) V\nConsultas en bloques de 512",fillcolor="#FFF2DB",color="#B7791F"];
+ go [label="Concatenar cabezas y proyectar\n32 → 8: G [N,8]"];
+ gf [label="Fusionar [Z;G] [N,16]\nLinear 16 → 8 y suma residual",fillcolor="#FFF2DB",color="#B7791F"];
+ gout [label="Zg [N,8]"];
+ gz->q->a;gb->b->kv->a;a->go->gf->gout;gz->gf [style=dashed,label="Z"];
+ }
+ subgraph cluster_ph {
+ label="Physics-Attention — inspirada en Transolver";fontsize=14;fontname="DejaVu Sans";color="#3973AC";style=rounded;
+ pz [label="Z [N,8] (o Zg en la variante combinada)"];
+ px [label="in_x: 8 → 32\n[2,N,16]"];
+ pf [label="in_fx: 8 → 32\n[2,N,16]"];
+ w [label="Slice: softmax(Linear / T)\nPesos [2,N,32]"];
+ tok [label="Agregación ponderada normalizada\nTokens [2,32,16]",fillcolor="#E5F0FA",color="#3973AC"];
+ att [label="Self-attention entre 32 tokens por cabeza\nQ, K, V: 16 → 16",fillcolor="#E5F0FA",color="#3973AC"];
+ des [label="Deslice: reconstrucción con los pesos\n[2,N,16]"];
+ proj [label="Concatenación [N,32]\nProyección 32 → 8 y residual",fillcolor="#E5F0FA",color="#3973AC"];
+ pout [label="Zp [N,8]"];
+ pz->px->w->tok;pz->pf->tok;tok->att->des->proj->pout;w->des [style=dashed,label="pesos"];pz->proj [style=dashed,label="Z"];
+ }
+ {rank=same;gz;gb;pz;}
+ {rank=same;gout;pout;}
+}

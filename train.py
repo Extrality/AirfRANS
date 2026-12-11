@@ -15,6 +15,7 @@ import metrics
 from tqdm import tqdm
 
 from pathlib import Path
+from checkpointing import save_checkpoint, load_checkpoint
 import os.path as osp
 
 def get_nb_trainable_params(model):
@@ -115,7 +116,7 @@ class NumpyEncoder(json.JSONEncoder):
             return obj.tolist()
         return json.JSONEncoder.default(self, obj)
 
-def main(device, train_dataset, val_dataset, Net, hparams, path, criterion = 'MSE', reg = 1, val_iter = 10, name_mod = 'GraphSAGE', val_sample = True):
+def main(device, train_dataset, val_dataset, Net, hparams, path, criterion = 'MSE', reg = 1, val_iter = 10, name_mod = 'GraphSAGE', val_sample = True, checkpoint_dir = None, resume = False, checkpoint_every = 5):
     '''
         Args:
         device (str): device on which you want to do the computation.
@@ -150,7 +151,59 @@ def main(device, train_dataset, val_dataset, Net, hparams, path, criterion = 'MS
     val_surf_var_list = []
     val_vol_var_list = []
 
-    pbar_train = tqdm(range(hparams['nb_epochs']), position=0)
+    # Checkpoints: guardar tras una época completa (incluida validación).
+    # No modifican la arquitectura, la pérdida ni el scheduler original.
+    history = {
+        'train_loss_surf_list': train_loss_surf_list,
+        'train_loss_vol_list': train_loss_vol_list,
+        'loss_surf_var_list': loss_surf_var_list,
+        'loss_vol_var_list': loss_vol_var_list,
+        'val_surf_list': val_surf_list,
+        'val_vol_list': val_vol_list,
+        'val_surf_var_list': val_surf_var_list,
+        'val_vol_var_list': val_vol_var_list,
+    }
+    metadata = {
+        'hparams': hparams,
+        'criterion': criterion,
+        'reg': reg,
+        'val_iter': val_iter,
+        'val_sample': val_sample,
+        'model': name_mod,
+        'train_count': len(train_dataset),
+        'val_count': len(val_dataset),
+        'device': str(device),
+    }
+    if checkpoint_every < 1:
+        raise ValueError('checkpoint_every debe ser >= 1')
+    start_epoch = 0
+    elapsed_prior = 0.0
+    val_loss = float('nan')
+    val_surf = float('nan')
+    ckpt_folder = Path(checkpoint_dir) if checkpoint_dir is not None else None
+    if ckpt_folder is not None:
+        ckpt_folder.mkdir(parents=True, exist_ok=True)
+        latest = ckpt_folder / 'checkpoint_latest.pt'
+        if resume:
+            saved = load_checkpoint(latest, model, optimizer, lr_scheduler, metadata)
+            start_epoch = int(saved['epoch_completed'])
+            elapsed_prior = float(saved.get('elapsed_seconds', 0))
+            for key, values in saved['histories'].items():
+                if key not in history:
+                    raise ValueError('Historial desconocido en checkpoint: ' + key)
+                history[key][:] = values
+            val_loss = saved['last_val_loss']
+            val_surf = saved['last_val_surf']
+            print(f'[CHECKPOINT] Reanudando desde época {start_epoch} de {hparams["nb_epochs"]}', flush=True)
+        elif latest.exists():
+            raise FileExistsError(
+                f'Ya existe un checkpoint en {latest}. Usa --resume para seguir; '
+                'no se sobrescribirá un entrenamiento previo por accidente.'
+            )
+    elif resume:
+        raise ValueError('No se indicó carpeta de checkpoints para reanudar')
+    pbar_train = tqdm(range(start_epoch, hparams['nb_epochs']),
+                      initial=start_epoch, total=hparams['nb_epochs'], position=0)
     for epoch in pbar_train:        
         train_dataset_sampled = []
         for data in train_dataset:
@@ -266,13 +319,20 @@ def main(device, train_dataset, val_dataset, Net, hparams, path, criterion = 'MS
         else:
             pbar_train.set_postfix(train_loss = train_loss, loss_surf = loss_surf)
 
+        if ckpt_folder is not None:
+            save_checkpoint(
+                ckpt_folder, epoch + 1, model, optimizer, lr_scheduler,
+                history, val_loss, val_surf,
+                elapsed_prior + time.time() - start,
+                metadata, every=checkpoint_every,
+            )
     loss_surf_var_list = np.array(loss_surf_var_list)
     loss_vol_var_list = np.array(loss_vol_var_list)
     val_surf_var_list = np.array(val_surf_var_list)
     val_vol_var_list = np.array(val_vol_var_list)
 
     end = time.time()
-    time_elapsed = end - start
+    time_elapsed = elapsed_prior + end - start
     params_model = get_nb_trainable_params(model).astype('float')
     print('Number of parameters:', params_model)
     print('Time elapsed: {0:.2f} seconds'.format(time_elapsed))
